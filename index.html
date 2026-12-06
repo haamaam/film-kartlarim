@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filmlerim">
+<title>Film Kartlarım</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a pocket cinema app used one-handed on a phone
+   IDEA a dating-app deck of film posters: right for seen, left for not seen, the ticket stub opens when you've seen it
+   PICTURE the poster card itself, full width, stacked, tilting as you drag, stamps fading in
+   COLOUR fixed night palette: screening-room black, seat red, green for seen, marquee amber for later
+   TYPE Anton for titles and scores, Manrope for everything else
+   LAYOUT one 520px app column; slim top bar, deck fills the first screen, action buttons under it, details scroll below */
+:root{color-scheme:dark;--bg:#0f0d12;--ink:#f3eff6;--mute:#a59fae;--line:#2a2531;--card:#1a1720;--red:#ff4d5e;--ok:#3ddc84;--amb:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.app{max-width:520px;margin-inline:auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{font:400 30px/1 Anton,Impact,sans-serif;margin:0;flex:1;letter-spacing:.01em}
+.cnt{font-weight:800;font-size:14px;color:var(--mute);white-space:nowrap}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);padding:4px;border-radius:14px;margin-bottom:12px}
+.tabs button{min-height:40px;border:0;border-radius:10px;background:transparent;font-weight:800;font-size:15px;color:var(--mute)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.flt{display:flex;gap:8px;margin-bottom:12px}
+.flt select{flex:1;font:600 16px Manrope,sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.deck{position:relative;height:min(64svh,660px);min-height:380px;touch-action:pan-y}
+.cardx{touch-action:pan-y;position:absolute;inset:0;border-radius:20px;overflow:hidden;background:var(--card);box-shadow:0 18px 40px rgba(0,0,0,.45);user-select:none;-webkit-user-select:none;will-change:transform}
+.cardx.back{transform:scale(.95) translateY(14px);filter:brightness(.6)}
+.cardx img,.cardx .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ph{display:grid;place-items:center;padding:24px;text-align:center;font:400 40px/1.05 Anton,Impact,sans-serif;background:linear-gradient(160deg,#3b2f4a,#120f16)}
+.shade{position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(transparent,rgba(8,6,10,.94));pointer-events:none}
+.cap{position:absolute;left:18px;right:18px;bottom:16px;pointer-events:none}
+.cap h2{font:400 34px/1.02 Anton,Impact,sans-serif;margin:0;text-wrap:balance}
+.cap .m{font-size:14px;font-weight:700;color:#d9d3e0;margin-top:4px}
+.stamp{position:absolute;top:26px;padding:6px 14px;border:4px solid;border-radius:10px;font:400 30px/1 Anton,Impact,sans-serif;opacity:0;pointer-events:none;text-transform:none}
+.stamp.y{left:20px;color:var(--ok);transform:rotate(-14deg)}
+.stamp.n{right:20px;color:var(--red);transform:rotate(14deg)}
+.stamp.l{left:50%;bottom:120px;top:auto;color:var(--amb);transform:translateX(-50%)}
+.acts{display:flex;justify-content:center;align-items:center;gap:16px;margin:18px 0 6px}
+.acts button{border:0;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.acts .b{width:68px;height:68px}.acts .s{width:52px;height:52px}
+.acts svg{width:30px;height:30px;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.acts .s svg{width:22px;height:22px}
+.acts .no svg{stroke:var(--red)}.acts .yes svg{stroke:var(--ok)}.acts .later svg{stroke:var(--amb)}.acts .undo svg{stroke:var(--mute)}
+.acts button:active{transform:scale(.92)}
+.acts button:disabled{opacity:.35}
+.hint{text-align:center;font-size:13px;color:var(--mute);margin:0 0 18px}
+.det{background:var(--card);border-radius:18px;padding:18px}
+.det h3{font:400 26px/1.08 Anton,Impact,sans-serif;margin:0}
+.det .tr{color:var(--mute);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.tags span{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
+.det p{margin:0 0 14px}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;color:var(--ink);background:var(--line)}
+.links a.yt{background:var(--red);color:#fff}
+.empty{text-align:center;padding:60px 10px;color:var(--mute)}
+.empty b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;color:var(--ink);margin-bottom:8px}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+.pan{width:100%;max-width:520px;max-height:92svh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.pan h3{font:400 26px/1.08 Anton,Impact,sans-serif;margin:0 0 2px}
+.pan .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.lbl{font-size:13px;font-weight:800;color:var(--mute);margin:12px 0 6px;display:block}
+.pts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pts button,.seg button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:800}
+.pts button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.pts .unk{grid-column:1/-1;font-weight:700}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+textarea,input,select.f{width:100%;font:16px Manrope,sans-serif;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:8px;margin-top:16px}
+.row button{min-height:52px;border-radius:14px;border:0;font-weight:800;font-size:16px}
+.row .ok{flex:1;background:var(--ok);color:#06210f}
+.row .ghost{padding:0 18px;background:var(--line)}
+.msg{font-size:14px;color:var(--amb);min-height:1.2em;margin-top:8px}
+.list{display:grid;gap:10px}
+.li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:8px;border:0;text-align:left;width:100%}
+.li img,.li .mini{width:64px;height:92px;border-radius:8px;object-fit:cover;background:#2a2531}
+.li b{display:block;font-size:16px;line-height:1.25}
+.li small{color:var(--mute);font-size:13px}
+.li .sc{font:400 28px/1 Anton,Impact,sans-serif;color:var(--red);padding-right:6px}
+.li .sc.l{font:800 13px Manrope,sans-serif;color:var(--amb)}
+.sync{font-size:12px;color:var(--mute);text-align:center;margin-top:20px}
+.sync a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;padding:10px 16px;border-radius:999px;z-index:30;white-space:nowrap}
+:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.cardx{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top"><h1>Film kartlarım</h1><span class="cnt" id="cnt">Yükleniyor…</span></div>
+ <div class="tabs" role="tablist"><button id="tDeck" aria-pressed="true">Kaydır</button><button id="tList" aria-pressed="false">Listem</button></div>
+ <section id="vDeck">
+  <div class="flt"><select id="kol" aria-label="Koleksiyon"><option value="">Bütün koleksiyonlar</option></select></div>
+  <div class="deck" id="deck"></div>
+  <div class="acts">
+   <button class="s undo" id="bUndo" aria-label="Geri al" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+   <button class="b no" id="bNo" aria-label="İzlemedim"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+   <button class="s later" id="bLater" aria-label="İzleyeceğim"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+   <button class="b yes" id="bYes" aria-label="İzledim"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></button>
+  </div>
+  <p class="hint">Sağa kaydır: izledim · Sola: izlemedim · Kurdele: sonra izleyeceğim. Detaylar aşağıda.</p>
+  <div class="det" id="det"></div>
+ </section>
+ <section id="vList" hidden>
+  <div class="tabs" id="lt"><button data-s="seen" aria-pressed="true">İzlediklerim</button><button data-s="want" aria-pressed="false">İzleyeceklerim</button></div>
+  <div class="list" id="list"></div>
+ </section>
+ <div class="sync" id="sync"></div>
+</div>
+<div class="sheet" id="sheet" hidden><div class="pan" role="dialog" aria-modal="true" aria-labelledby="shT">
+ <h3 id="shT"></h3><p class="sub" id="shS"></p>
+ <span class="lbl">Puanın (10 üzerinden)</span>
+ <div class="pts" id="pts"></div>
+ <label class="lbl" for="fY">Yorumun</label>
+ <textarea id="fY" placeholder="Seni en çok ne etkiledi? Bir iki cümle yeter."></textarea>
+ <div class="two"><div><label class="lbl" for="fN">Nerede izledin?</label><select class="f" id="fN"><option></option><option>Sinema</option><option>Netflix</option><option>Prime Video</option><option>Disney+</option><option>Max/BluTV</option><option>TV</option><option>Diğer</option></select></div>
+ <div><label class="lbl" for="fT">Ne zaman? (yaklaşık)</label><input id="fT" placeholder="ör. 2015"></div></div>
+ <span class="lbl">Tekrar izler misin?</span>
+ <div class="seg" id="seg"><button data-v="Evet">Evet</button><button data-v="Belki">Belki</button><button data-v="Hayır">Hayır</button></div>
+ <div class="msg" id="shM"></div>
+ <div class="row"><button class="ghost" id="shC">Vazgeç</button><button class="ok" id="shOk">Kaydet</button></div>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const SHEET="15EoMVS-NvB4H82fRkSeGszE4F3Lg1vxIPRODbP_-bk0";
+const FAV=["Gizem & polisiye","Gerilim & suç","Biyografi & gerçek hikâyeler"];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+let F=[],S={},kol="",queue=[],hist=[],edit=null,draft=null,lt="seen";
+const yt=f=>"https://www.youtube.com/results?search_query="+encodeURIComponent(f.o+" "+f.y+" official trailer");
+const imdb=f=>"https://www.imdb.com/find/?q="+encodeURIComponent(f.o+" "+f.y);
+const img=f=>`<img src="posters/${encodeURIComponent(f.id)}.jpg" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.dataset.t}))" data-t="${esc(f.o)}">`;
+function rnd(seed){let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647;}
+function build(){const r=rnd(20261206);const pri=f=>(f.ilk?0:FAV.includes(f.k)?r()*1.2:0.5+r()*1.2);
+ queue=F.map((f,i)=>({f,p:i<20?i/100:pri(f)})).sort((a,b)=>a.p-b.p).map(x=>x.f).filter(f=>!S[f.id]&&(!kol||f.k===kol));}
+function counts(){const n=F.filter(f=>S[f.id]).length,s=F.filter(f=>S[f.id]?.status==="seen").length;$("cnt").textContent=`${n}/${F.length} · ${s} izlendi`;}
+function cardHtml(f,back){return `<div class="cardx${back?" back":""}" data-id="${esc(f.id)}">${img(f)}<div class="shade"></div><div class="cap"><h2>${esc(f.o)}</h2><div class="m">${f.t!==f.o?esc(f.t)+" · ":""}${esc(f.y)} · ${esc(f.d)}</div></div><span class="stamp y">İZLEDİM</span><span class="stamp n">İZLEMEDİM</span><span class="stamp l">SONRA</span></div>`;}
+function renderDeck(){counts();const d=$("deck");const a=queue[0],b=queue[1];
+ if(!a){d.innerHTML=`<div class="empty"><b>Hepsi bitti</b>${kol?"Bu koleksiyonda kart kalmadı. Başka bir koleksiyon seç.":"Bütün kartları cevapladın. Yeni paket için Claude'a yazman yeterli."}</div>`;$("det").innerHTML="";["bNo","bYes","bLater"].forEach(x=>$(x).disabled=true);return;}
+ ["bNo","bYes","bLater"].forEach(x=>$(x).disabled=false);
+ d.innerHTML=(b?cardHtml(b,true):"")+cardHtml(a,false);
+ const f=a;$("det").innerHTML=`<h3>${esc(f.o)}</h3>${f.t!==f.o?`<div class="tr">${esc(f.t)}</div>`:""}<div class="tags">${f.g.split(", ").map(g=>`<span>${esc(g)}</span>`).join("")}<span>${esc(f.k)}</span></div><p>${esc(f.s)}</p><p style="color:var(--mute);font-size:14px">Yönetmen: ${esc(f.d)} · ${esc(f.y)}</p><div class="links"><a class="yt" href="${yt(f)}" target="_blank" rel="noopener">▶ Fragman</a><a href="${imdb(f)}" target="_blank" rel="noopener">IMDb</a></div>`;
+ drag(d.querySelector(".cardx:not(.back)"));$("bUndo").disabled=!hist.length;}
+function drag(el){if(!el)return;let x0=0,y0=0,dx=0,dy=0,on=false,locked=null;const sy=el.querySelector(".y"),sn=el.querySelector(".n");
+ el.addEventListener("pointerdown",e=>{on=true;locked=null;x0=e.clientX;y0=e.clientY;dx=dy=0;el.style.transition="none";});
+ el.addEventListener("pointermove",e=>{if(!on)return;dx=e.clientX-x0;dy=e.clientY-y0;if(locked===null&&(Math.abs(dx)>8||Math.abs(dy)>8)){locked=Math.abs(dx)>Math.abs(dy)?"x":"y";if(locked==="x")el.setPointerCapture(e.pointerId);}
+  if(locked!=="x")return;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;sy.style.opacity=Math.max(0,Math.min(1,dx/90));sn.style.opacity=Math.max(0,Math.min(1,-dx/90));});
+ const end=()=>{if(!on)return;on=false;el.style.transition="transform .25s ease";if(locked==="x"&&Math.abs(dx)>100){fly(el,dx>0?1:-1);act(dx>0?"seen":"no");}else{el.style.transform="";sy.style.opacity=sn.style.opacity=0;}};
+ el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);}
+function fly(el,dir){if(!el)return;el.style.transition="transform .3s ease";el.style.transform=`translateX(${dir*130}%) rotate(${dir*24}deg)`;}
+function act(st){const f=queue[0];if(!f)return;
+ if(st==="seen"){openSheet(f,null);return;}
+ const prev=S[f.id];commit(f,Object.assign({},prev||{},{status:st}));hist.push({id:f.id,prev});queue.shift();setTimeout(renderDeck,st==="no"?180:220);toast(st==="no"?"İzlemedim olarak işaretlendi":"İzleyeceklerine eklendi");}
+function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800);}
+$("bNo").onclick=()=>{fly($("deck").querySelector(".cardx:not(.back)"),-1);act("no");};
+$("bYes").onclick=()=>{fly($("deck").querySelector(".cardx:not(.back)"),1);act("seen");};
+$("bLater").onclick=()=>{const el=$("deck").querySelector(".cardx:not(.back)");if(el){el.style.transition="transform .3s ease";el.style.transform="translateY(-120%)";}act("want");};
+$("bUndo").onclick=()=>{const h=hist.pop();if(!h)return;const f=F.find(x=>x.id===h.id);
+ if(h.prev){commit(f,h.prev);}else{delete S[h.id];try{localStorage.removeItem("fk-"+h.id);}catch(e){}send({id:h.id,del:true});counts();}
+ if(!S[h.id]&&(!kol||f.k===kol))queue.unshift(f);renderDeck();toast("Geri alındı");};
+/* sheet */
+$("pts").innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-v="${n}">${n}</button>`).join("")+`<button class="unk" data-v="">Hatırlamıyorum</button>`;
+function openSheet(f,cur){edit=f;draft=Object.assign({puan:null,yorum:"",nerede:"",tarih:"",tekrar:""},cur||{});
+ $("shT").textContent=f.o;$("shS").textContent=(f.t!==f.o?f.t+" · ":"")+f.y+" · "+f.d;$("fY").value=draft.yorum||"";$("fN").value=draft.nerede||"";$("fT").value=draft.tarih||"";$("shM").textContent="";
+ $("pts").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(draft.puan!==null&&String(draft.puan)===b.dataset.v)));
+ $("seg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(draft.tekrar===b.dataset.v)));$("sheet").hidden=false;}
+$("pts").onclick=e=>{const b=e.target.closest("button");if(!b)return;draft.puan=b.dataset.v;$("pts").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));};
+$("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;draft.tekrar=b.dataset.v;$("seg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));};
+$("shC").onclick=()=>{$("sheet").hidden=true;if(!S[edit.id]||S[edit.id].status!=="seen")renderDeck();edit=null;};
+$("shOk").onclick=()=>{draft.yorum=$("fY").value.trim();draft.nerede=$("fN").value;draft.tarih=$("fT").value.trim();
+ if(draft.puan===null){$("shM").textContent="Bir puan seç ya da \"Hatırlamıyorum\"a bas.";return;}
+ if(draft.puan!==""&&!draft.yorum){$("shM").textContent="Bir iki kelimelik yorum da yazar mısın? Zevkini anlamama çok yardım ediyor.";$("fY").focus();return;}
+ const f=edit,prev=S[f.id];$("sheet").hidden=true;commit(f,Object.assign({},prev||{},draft,{status:"seen"}));
+ if(queue[0]&&queue[0].id===f.id){hist.push({id:f.id,prev});queue.shift();renderDeck();}else renderList();toast("Kaydedildi");edit=null;};
+/* save: Google Apps Script */
+const API_DEF="__API__";let API=API_DEF;
+try{const u=new URLSearchParams(location.search).get("api");if(u&&u.startsWith("https://script.google.com/")){localStorage.setItem("fk-api",u);}API=localStorage.getItem("fk-api")||API_DEF;}catch(e){}
+if(!API.startsWith("https://"))API="";
+function qGet(){try{return JSON.parse(localStorage.getItem("fk-q")||"[]")}catch(e){return []}}
+function qSet(q){try{localStorage.setItem("fk-q",JSON.stringify(q))}catch(e){}}
+async function flush(){if(!API||!navigator.onLine)return;let q=qGet();while(q.length){try{const r=await fetch(API,{method:"POST",body:JSON.stringify(q[0])});if(!r.ok)throw 0;q.shift();qSet(q);}catch(e){break;}}showSync();}
+function send(d){const q=qGet();q.push(d);qSet(q);flush();}
+function commit(f,s){s=Object.assign({},s);s.ts=Date.now();s.updatedAt=new Date().toLocaleString("tr-TR");S[f.id]=s;counts();
+ try{localStorage.setItem("fk-"+f.id,JSON.stringify(s));}catch(e){}
+ send({id:f.id,o:f.o,t:f.t,y:f.y,g:f.g,d:f.d,status:s.status,puan:s.puan===""||s.puan==null?"":+s.puan,yorum:s.yorum||"",tarih:s.tarih||"",nerede:s.nerede||"",tekrar:s.tekrar||"",ts:s.ts});}
+/* list */
+function renderList(){counts();const arr=F.filter(f=>S[f.id]?.status===lt).sort((a,b)=>(+(S[b.id].puan||0))-(+(S[a.id].puan||0)));
+ $("list").innerHTML=arr.length?arr.map(f=>{const s=S[f.id];return `<button class="li" data-id="${esc(f.id)}"><img src="posters/${encodeURIComponent(f.id)}.jpg" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(f.o)}</b><small>${esc(f.y)} · ${esc(f.d)}</small>${s.yorum?`<small style="display:block;margin-top:4px">“${esc(s.yorum)}”</small>`:""}</span><span class="sc${lt==="want"?" l":""}">${lt==="want"?"İzle":s.puan?esc(s.puan):"–"}</span></button>`}).join(""):`<div class="empty"><b>Henüz boş</b>${lt==="seen"?"Kaydır ekranında sağa kaydırdığın filmler burada puanlarıyla görünecek.":"Kurdele düğmesine bastığın filmler burada toplanır."}</div>`;}
+$("list").onclick=e=>{const b=e.target.closest(".li");if(!b)return;const f=F.find(x=>x.id===b.dataset.id);openSheet(f,S[f.id]);};
+$("lt").onclick=e=>{const b=e.target.closest("button");if(!b)return;lt=b.dataset.s;$("lt").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList();};
+function view(v){$("vDeck").hidden=v!=="deck";$("vList").hidden=v!=="list";$("tDeck").setAttribute("aria-pressed",String(v==="deck"));$("tList").setAttribute("aria-pressed",String(v==="list"));if(v==="list")renderList();else renderDeck();}
+$("tDeck").onclick=()=>view("deck");$("tList").onclick=()=>view("list");
+$("kol").onchange=e=>{kol=e.target.value;build();renderDeck();};
+document.addEventListener("keydown",e=>{if(!$("sheet").hidden||$("vDeck").hidden||e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")$("bYes").click();if(e.key==="ArrowLeft")$("bNo").click();if(e.key==="ArrowUp")$("bLater").click();});
+const sync=$("sync");const showSync=()=>{const n=qGet().length;sync.innerHTML=API?`Google Sheets: ${n?n+" kayıt sırada":"güncel"} · <a href="https://docs.google.com/spreadsheets/d/${SHEET}/edit" target="_blank" rel="noopener">Tabloyu aç</a>`:"Tablo bağlantısı henüz kurulmadı, kayıtlar bu telefonda tutuluyor.";};showSync();
+window.addEventListener("online",flush);
+fetch("katalog.json").then(r=>r.json()).then(arr=>{F=arr.map((x,i)=>({id:String(x.id),o:String(x.o),t:String(x.t),y:+x.y,g:String(x.g),d:String(x.d),k:String(x.k),s:String(x.s),ilk:i<20}));
+ for(const f of F){try{const v=localStorage.getItem("fk-"+f.id);if(v&&!S[f.id])S[f.id]=JSON.parse(v);}catch(e){}}
+ const ks=[...new Set(F.map(f=>f.k))].sort((a,b)=>a.localeCompare(b,"tr"));$("kol").innerHTML='<option value="">Bütün koleksiyonlar</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${F.filter(f=>f.k===k).length})</option>`).join("");
+ build();renderDeck();}).catch(()=>{$("deck").innerHTML='<div class="empty"><b>Liste yüklenemedi</b>Sayfayı yenilemeyi dene.</div>';});
+async function pull(){if(!API)return;try{const r=await fetch(API);const j=await r.json();(j.items||[]).forEach(it=>{const cur=S[it.id];if(it.s&&(!cur||(+it.s.ts||0)>(+cur.ts||0))){S[it.id]=it.s;try{localStorage.setItem("fk-"+it.id,JSON.stringify(it.s))}catch(e){}}});if(F.length){const top=queue[0]?.id;build();if($("sheet").hidden&&queue[0]?.id!==top)renderDeck();else counts();if(!$("vList").hidden)renderList();}}catch(e){}}
+pull();flush();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
