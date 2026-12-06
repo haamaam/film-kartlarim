@@ -23,10 +23,11 @@
 :root{color-scheme:dark;--bg:#0f0d12;--ink:#f3eff6;--mute:#a59fae;--line:#2a2531;--card:#1a1720;--red:#ff4d5e;--ok:#3ddc84;--amb:#ffc83d}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
+html{overflow-x:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
-.app{max-width:520px;margin-inline:auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.app{max-width:520px;margin-inline:auto;overflow-x:clip;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .top h1{font:400 30px/1 Anton,Impact,sans-serif;margin:0;flex:1;letter-spacing:.01em}
 .cnt{font-weight:800;font-size:14px;color:var(--mute);white-space:nowrap}
@@ -63,13 +64,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .tags span{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line)}
 .det p{margin:0 0 14px}
-.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links{display:grid;grid-template-columns:1fr;gap:8px}
+.rt{position:absolute;top:14px;right:14px;background:#f5c518;color:#111;font-weight:800;font-size:14px;line-height:1;padding:6px 9px;border-radius:8px;pointer-events:none}
+.imdb{display:flex;align-items:center;gap:10px;margin:0 0 14px}.imdb b{background:#f5c518;color:#111;font-weight:800;font-size:13px;padding:3px 7px;border-radius:6px}.imdb span{font:400 26px/1 Anton,Impact,sans-serif}.imdb small{color:var(--mute);font-size:13px}
 .links a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none;color:var(--ink);background:var(--line)}
 .links a.yt{background:var(--red);color:#fff}
 .empty{text-align:center;padding:60px 10px;color:var(--mute)}
 .empty b{display:block;font:400 30px/1.1 Anton,Impact,sans-serif;color:var(--ink);margin-bottom:8px}
 .sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
-.pan{width:100%;max-width:520px;max-height:92svh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.pan{width:100%;max-width:520px;max-height:92svh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--card);border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 .pan h3{font:400 26px/1.08 Anton,Impact,sans-serif;margin:0 0 2px}
 .pan .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
 .lbl{font-size:13px;font-weight:800;color:var(--mute);margin:12px 0 6px;display:block}
@@ -145,18 +148,18 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const $=id=>document.getElementById(id);
 let F=[],S={},kol="",queue=[],hist=[],edit=null,draft=null,lt="seen";
 const yt=f=>"https://www.youtube.com/results?search_query="+encodeURIComponent(f.o+" "+f.y+" official trailer");
-const imdb=f=>"https://www.imdb.com/find/?q="+encodeURIComponent(f.o+" "+f.y);
+const nf=n=>n>=1e6?(n/1e6).toLocaleString("tr-TR",{maximumFractionDigits:1})+" Mn":n>=1e3?Math.round(n/1e3).toLocaleString("tr-TR")+" B":String(n);
 const img=f=>`<img src="posters/${encodeURIComponent(f.id)}.jpg" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.dataset.t}))" data-t="${esc(f.o)}">`;
 function rnd(seed){let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647;}
 function build(){const r=rnd(20261206);const pri=f=>(f.ilk?0:FAV.includes(f.k)?r()*1.2:0.5+r()*1.2);
  queue=F.map((f,i)=>({f,p:i<20?i/100:pri(f)})).sort((a,b)=>a.p-b.p).map(x=>x.f).filter(f=>!S[f.id]&&(!kol||f.k===kol));}
 function counts(){const n=F.filter(f=>S[f.id]).length,s=F.filter(f=>S[f.id]?.status==="seen").length;$("cnt").textContent=`${n}/${F.length} · ${s} izlendi`;}
-function cardHtml(f,back){return `<div class="cardx${back?" back":""}" data-id="${esc(f.id)}">${img(f)}<div class="shade"></div><div class="cap"><h2>${esc(f.o)}</h2><div class="m">${f.t!==f.o?esc(f.t)+" · ":""}${esc(f.y)} · ${esc(f.d)}</div></div><span class="stamp y">İZLEDİM</span><span class="stamp n">İZLEMEDİM</span><span class="stamp l">SONRA</span></div>`;}
+function cardHtml(f,back){return `<div class="cardx${back?" back":""}" data-id="${esc(f.id)}">${img(f)}${f.r?`<span class="rt">IMDb ${esc(f.r.toFixed(1))}</span>`:""}<div class="shade"></div><div class="cap"><h2>${esc(f.o)}</h2><div class="m">${f.t!==f.o?esc(f.t)+" · ":""}${esc(f.y)} · ${esc(f.d)}</div></div><span class="stamp y">İZLEDİM</span><span class="stamp n">İZLEMEDİM</span><span class="stamp l">SONRA</span></div>`;}
 function renderDeck(){counts();const d=$("deck");const a=queue[0],b=queue[1];
  if(!a){d.innerHTML=`<div class="empty"><b>Hepsi bitti</b>${kol?"Bu koleksiyonda kart kalmadı. Başka bir koleksiyon seç.":"Bütün kartları cevapladın. Yeni paket için Claude'a yazman yeterli."}</div>`;$("det").innerHTML="";["bNo","bYes","bLater"].forEach(x=>$(x).disabled=true);return;}
  ["bNo","bYes","bLater"].forEach(x=>$(x).disabled=false);
  d.innerHTML=(b?cardHtml(b,true):"")+cardHtml(a,false);
- const f=a;$("det").innerHTML=`<h3>${esc(f.o)}</h3>${f.t!==f.o?`<div class="tr">${esc(f.t)}</div>`:""}<div class="tags">${f.g.split(", ").map(g=>`<span>${esc(g)}</span>`).join("")}<span>${esc(f.k)}</span></div><p>${esc(f.s)}</p><p style="color:var(--mute);font-size:14px">Yönetmen: ${esc(f.d)} · ${esc(f.y)}</p><div class="links"><a class="yt" href="${yt(f)}" target="_blank" rel="noopener">▶ Fragman</a><a href="${imdb(f)}" target="_blank" rel="noopener">IMDb</a></div>`;
+ const f=a;$("det").innerHTML=`<h3>${esc(f.o)}</h3>${f.t!==f.o?`<div class="tr">${esc(f.t)}</div>`:""}<div class="tags">${f.g.split(", ").map(g=>`<span>${esc(g)}</span>`).join("")}<span>${esc(f.k)}</span></div>${f.r?`<div class="imdb"><b>IMDb</b><span>${esc(f.r.toFixed(1))}</span><small>/ 10 · ${esc(nf(f.v))} oy</small></div>`:""}<p>${esc(f.s)}</p><p style="color:var(--mute);font-size:14px">Yönetmen: ${esc(f.d)} · ${esc(f.y)}</p><div class="links"><a class="yt" href="${yt(f)}" target="_blank" rel="noopener">▶ Fragman</a></div>`;
  drag(d.querySelector(".cardx:not(.back)"));$("bUndo").disabled=!hist.length;}
 function drag(el){if(!el)return;let x0=0,y0=0,dx=0,dy=0,on=false,locked=null;const sy=el.querySelector(".y"),sn=el.querySelector(".n");
  el.addEventListener("pointerdown",e=>{on=true;locked=null;x0=e.clientX;y0=e.clientY;dx=dy=0;el.style.transition="none";});
@@ -166,11 +169,11 @@ function drag(el){if(!el)return;let x0=0,y0=0,dx=0,dy=0,on=false,locked=null;con
  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);}
 function fly(el,dir){if(!el)return;el.style.transition="transform .3s ease";el.style.transform=`translateX(${dir*130}%) rotate(${dir*24}deg)`;}
 function act(st){const f=queue[0];if(!f)return;
- if(st==="seen"){openSheet(f,null);return;}
+ if(st==="seen"){const el=$("deck").querySelector(".cardx:not(.back)");if(el){el.style.transition="transform .2s ease";el.style.transform="";el.querySelector(".y").style.opacity=1;el.querySelector(".n").style.opacity=0;}openSheet(f,null);return;}
  const prev=S[f.id];commit(f,Object.assign({},prev||{},{status:st}));hist.push({id:f.id,prev});queue.shift();setTimeout(renderDeck,st==="no"?180:220);toast(st==="no"?"İzlemedim olarak işaretlendi":"İzleyeceklerine eklendi");}
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1800);}
 $("bNo").onclick=()=>{fly($("deck").querySelector(".cardx:not(.back)"),-1);act("no");};
-$("bYes").onclick=()=>{fly($("deck").querySelector(".cardx:not(.back)"),1);act("seen");};
+$("bYes").onclick=()=>act("seen");
 $("bLater").onclick=()=>{const el=$("deck").querySelector(".cardx:not(.back)");if(el){el.style.transition="transform .3s ease";el.style.transform="translateY(-120%)";}act("want");};
 $("bUndo").onclick=()=>{const h=hist.pop();if(!h)return;const f=F.find(x=>x.id===h.id);
  if(h.prev){commit(f,h.prev);}else{delete S[h.id];try{localStorage.removeItem("fk-"+h.id);}catch(e){}send({id:h.id,del:true});counts();}
@@ -188,7 +191,7 @@ $("shOk").onclick=()=>{draft.yorum=$("fY").value.trim();draft.nerede=$("fN").val
  if(draft.puan===null){$("shM").textContent="Bir puan seç ya da \"Hatırlamıyorum\"a bas.";return;}
  if(draft.puan!==""&&!draft.yorum){$("shM").textContent="Bir iki kelimelik yorum da yazar mısın? Zevkini anlamama çok yardım ediyor.";$("fY").focus();return;}
  const f=edit,prev=S[f.id];$("sheet").hidden=true;commit(f,Object.assign({},prev||{},draft,{status:"seen"}));
- if(queue[0]&&queue[0].id===f.id){hist.push({id:f.id,prev});queue.shift();renderDeck();}else renderList();toast("Kaydedildi");edit=null;};
+ if(queue[0]&&queue[0].id===f.id){hist.push({id:f.id,prev});queue.shift();fly($("deck").querySelector(".cardx:not(.back)"),1);setTimeout(renderDeck,220);}else renderList();toast("Kaydedildi");edit=null;};
 /* save: Google Apps Script */
 const API_DEF="__API__";let API=API_DEF;
 try{const u=new URLSearchParams(location.search).get("api");if(u&&u.startsWith("https://script.google.com/")){localStorage.setItem("fk-api",u);}API=localStorage.getItem("fk-api")||API_DEF;}catch(e){}
@@ -211,7 +214,7 @@ $("kol").onchange=e=>{kol=e.target.value;build();renderDeck();};
 document.addEventListener("keydown",e=>{if(!$("sheet").hidden||$("vDeck").hidden||e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")$("bYes").click();if(e.key==="ArrowLeft")$("bNo").click();if(e.key==="ArrowUp")$("bLater").click();});
 const sync=$("sync");const showSync=()=>{const n=qGet().length;sync.innerHTML=API?`Google Sheets: ${n?n+" kayıt sırada":"güncel"} · <a href="https://docs.google.com/spreadsheets/d/${SHEET}/edit" target="_blank" rel="noopener">Tabloyu aç</a>`:"Tablo bağlantısı henüz kurulmadı, kayıtlar bu telefonda tutuluyor.";};showSync();
 window.addEventListener("online",flush);
-fetch("katalog.json").then(r=>r.json()).then(arr=>{F=arr.map((x,i)=>({id:String(x.id),o:String(x.o),t:String(x.t),y:+x.y,g:String(x.g),d:String(x.d),k:String(x.k),s:String(x.s),ilk:i<20}));
+fetch("katalog.json",{cache:"no-cache"}).then(r=>r.json()).then(arr=>{F=arr.map((x,i)=>({id:String(x.id),o:String(x.o),t:String(x.t),y:+x.y,g:String(x.g),d:String(x.d),k:String(x.k),s:String(x.s),r:+x.r||0,v:+x.v||0,ilk:i<20}));
  for(const f of F){try{const v=localStorage.getItem("fk-"+f.id);if(v&&!S[f.id])S[f.id]=JSON.parse(v);}catch(e){}}
  const ks=[...new Set(F.map(f=>f.k))].sort((a,b)=>a.localeCompare(b,"tr"));$("kol").innerHTML='<option value="">Bütün koleksiyonlar</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${F.filter(f=>f.k===k).length})</option>`).join("");
  build();renderDeck();}).catch(()=>{$("deck").innerHTML='<div class="empty"><b>Liste yüklenemedi</b>Sayfayı yenilemeyi dene.</div>';});
