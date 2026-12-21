@@ -241,8 +241,8 @@ const WM="https://upload.wikimedia.org/wikipedia/";
 const pic=(p,w)=>p?WM+"commons/thumb/"+p.split("/").map(encodeURIComponent).join("/")+"/"+w+"px-"+encodeURIComponent(p.split("/").pop())+(/\.(svg|tiff?)$/i.test(p)?".png":""):"";
 const ini=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
 const avatar=(n,p,w)=>`<i class="av" aria-hidden="true"${p?` style="background-image:url('${esc(pic(p,w))}')"`:""}>${p?"":esc(ini(n))}</i>`;
-function crew(f){const a=(f.yn||[]).map(x=>[x,"Yönetmen"]).concat((f.oy||[]).map(x=>[x,"Oyuncu"]));if(!a.length)return "";
- return `<div class="crew"><div class="ppl">${a.map(([[q,n,p],r])=>`<button class="pp${r==="Yönetmen"?" dr":""}" data-q="${esc(q)}">${avatar(n,p,120)}<span>${esc(n)}</span><small>${r}</small></button>`).join("")}</div></div>`;}
+function crew(f){const a=(f.yn||[]).map(x=>[x,1]).concat((f.oy||[]).map(x=>[x,0]));if(!a.length)return "";
+ return `<div class="crew"><div class="ppl">${a.map(([[q,n,p,c],d])=>`<button class="pp${d?" dr":""}" data-q="${esc(q)}">${avatar(n,p,120)}<span>${esc(n)}</span>${c?`<small>${esc(c)}</small>`:""}</button>`).join("")}</div></div>`;}
 document.addEventListener("click",e=>{const b=e.target.closest(".pp[data-q]");if(b)openProf(b.dataset.q,b.querySelector("span").textContent);});
 let profQ=null;const PC={};
 async function openProf(q,n){profQ=q;lift($("prof"));$("prB").scrollTop=0;
@@ -318,6 +318,14 @@ $("list").onclick=e=>{const b=e.target.closest(".li");if(!b)return;const f=F.fin
 $("lt").onclick=e=>{const b=e.target.closest("button");if(!b)return;lt=b.dataset.s;$("lt").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList();};
 function view(v){$("vDeck").hidden=v!=="deck";$("vList").hidden=v!=="list";$("tDeck").setAttribute("aria-pressed",String(v==="deck"));$("tList").setAttribute("aria-pressed",String(v==="list"));if(v==="list")renderList();else renderDeck();}
 $("tDeck").onclick=()=>view("deck");$("tList").onclick=()=>view("list");
+// Telefonun geri tuşu: açık pencereyi kapatır, uygulamadan çıkmaz
+let guard=false,skipPop=0;const OV=["sheet","prof","film","srch"],zi=x=>x.id==="sheet"?999:(+x.style.zIndex||0);
+function openOv(){return OV.map($).filter(x=>!x.hidden).sort((a,b)=>zi(b)-zi(a));}
+function syncGuard(){const n=openOv().length+($("vList").hidden?0:1);if(n&&!guard){history.pushState({fk:1},"");guard=true;}else if(!n&&guard){guard=false;skipPop++;history.back();}}
+new MutationObserver(syncGuard).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+addEventListener("popstate",()=>{if(skipPop){skipPop--;return;}guard=false;const o=openOv()[0];
+ if(o){if(o.id==="sheet")$("shC").click();else{o.hidden=true;if(o.id==="prof")profQ=null;if(o.id==="film")fdF=null;}}else if(!$("vList").hidden)view("deck");
+ if(openOv().length||!$("vList").hidden){history.pushState({fk:1},"");guard=true;}});
 $("kol").onchange=e=>{kol=e.target.value;build();renderDeck();};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("sheet").hidden){const o=["prof","film","srch"].map($).filter(x=>!x.hidden).sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];if(o){o.hidden=true;if(o.id==="prof")profQ=null;if(o.id==="film")fdF=null;return;}}if(!$("sheet").hidden||!$("prof").hidden||!$("film").hidden||!$("srch").hidden||$("vDeck").hidden||e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")$("bYes").click();if(e.key==="ArrowLeft")$("bNo").click();if(e.key==="ArrowUp")$("bLater").click();});
 const sync=$("sync");const showSync=()=>{const n=qGet().length;sync.innerHTML=API?`Google Sheets: ${n?n+" kayıt sırada":"güncel"} · <a href="https://docs.google.com/spreadsheets/d/${SHEET}/edit" target="_blank" rel="noopener">Tabloyu aç</a>`:"Tablo bağlantısı henüz kurulmadı, kayıtlar bu telefonda tutuluyor.";};showSync();
