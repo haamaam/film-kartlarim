@@ -178,7 +178,8 @@ const $=id=>document.getElementById(id);
 let F=[],S={},kol="",queue=[],hist=[],edit=null,draft=null,lt="seen";
 const yt=f=>"https://www.youtube.com/results?search_query="+encodeURIComponent(f.o+" "+f.y+" official trailer");
 const nf=n=>n>=1e6?(n/1e6).toLocaleString("tr-TR",{maximumFractionDigits:1})+" Mn":n>=1e3?Math.round(n/1e3).toLocaleString("tr-TR")+" B":String(n);
-const img=f=>`<img src="posters/${encodeURIComponent(f.id)}.jpg" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.dataset.t}))" data-t="${esc(f.o)}">`;
+const pos=f=>f.p||`posters/${encodeURIComponent(f.id)}.jpg`;
+const img=f=>`<img src="${esc(pos(f))}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.dataset.t}))" data-t="${esc(f.o)}">`;
 function rnd(seed){let s=seed%2147483647||1;return()=>(s=s*16807%2147483647)/2147483647;}
 function build(){const r=rnd(20261206);const pri=f=>(f.ilk?0:FAV.includes(f.k)?r()*1.2:0.5+r()*1.2);
  queue=F.map((f,i)=>({f,p:i<20?i/100:pri(f)})).sort((a,b)=>a.p-b.p).map(x=>x.f).filter(f=>!S[f.id]&&(!kol||f.k===kol));}
@@ -223,7 +224,7 @@ async function openProf(q,n){profQ=q;$("prof").hidden=false;$("prB").scrollTop=0
 function badge(id){const s=S[id];if(!s)return "";if(s.status==="seen")return `<span class="bd s">${s.puan?"★ "+esc(s.puan):"İzledim"}</span>`;if(s.status==="want")return `<span class="bd w">Sonra</span>`;return `<span class="bd">İzlemedim</span>`;}
 function renderProf(q){const p=PC[q];const rl=p.r.join(" · ");
  const ins=p.f.filter(x=>x.c),out=p.f.filter(x=>!x.c);
- const card=x=>{const f=x.c&&F.find(z=>z.id===x.c);const t=f?f.o:x.t;const ti=f?`posters/${encodeURIComponent(f.id)}.jpg`:x.p?(/^https:\/\//.test(x.p)?x.p:WM+x.p):"";
+ const card=x=>{const f=x.c&&F.find(z=>z.id===x.c);const t=f?f.o:x.t;const ti=f?pos(f):x.p?(/^https:\/\//.test(x.p)?x.p:WM+x.p):"";
   const inner=`${f?badge(f.id):""}<div class="po">${esc(t)}${ti?`<img src="${esc(ti)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div><b>${esc(t)}</b><small>${esc(x.y||"")}${x.r==="y"?" · Yönetmen":x.r==="yo"?" · Yönetmen, oyuncu":""}</small>`;
   return f?`<button class="fc in" data-id="${esc(f.id)}">${inner}</button>`:x.w?`<a class="fc" href="${esc(x.w)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="fc">${inner}</div>`;};
  $("prB").innerHTML=`<button class="x" id="prX" aria-label="Kapat">✕</button><div class="ph2">${avatar(p.n,p.p,330)}<div><h3 id="prN">${esc(p.n)}</h3><p class="sub">${esc(rl)}${p.b?" · "+esc(p.b)+" doğumlu":""}</p></div></div>
@@ -258,7 +259,7 @@ function commit(f,s){s=Object.assign({},s);s.ts=Date.now();s.updatedAt=new Date(
  send({id:f.id,o:f.o,t:f.t,y:f.y,g:f.g,d:f.d,status:s.status,puan:s.puan===""||s.puan==null?"":+s.puan,yorum:s.yorum||"",tarih:s.tarih||"",nerede:s.nerede||"",tekrar:s.tekrar||"",ts:s.ts});}
 /* list */
 function renderList(){counts();const arr=F.filter(f=>S[f.id]?.status===lt).sort((a,b)=>(+(S[b.id].puan||0))-(+(S[a.id].puan||0)));
- $("list").innerHTML=arr.length?arr.map(f=>{const s=S[f.id];return `<button class="li" data-id="${esc(f.id)}"><img src="posters/${encodeURIComponent(f.id)}.jpg" alt="" onerror="this.style.visibility='hidden'"><span><b>${esc(f.o)}</b><small>${esc(f.y)} · ${esc(f.d)}</small>${s.yorum?`<small style="display:block;margin-top:4px">“${esc(s.yorum)}”</small>`:""}</span><span class="sc${lt==="want"?" l":""}">${lt==="want"?"İzle":s.puan?esc(s.puan):"–"}</span></button>`}).join(""):`<div class="empty"><b>Henüz boş</b>${lt==="seen"?"Kaydır ekranında sağa kaydırdığın filmler burada puanlarıyla görünecek.":"Kurdele düğmesine bastığın filmler burada toplanır."}</div>`;}
+ $("list").innerHTML=arr.length?arr.map(f=>{const s=S[f.id];return `<button class="li" data-id="${esc(f.id)}"><img src="${esc(pos(f))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.o)}</b><small>${esc(f.y)} · ${esc(f.d)}</small>${s.yorum?`<small style="display:block;margin-top:4px">“${esc(s.yorum)}”</small>`:""}</span><span class="sc${lt==="want"?" l":""}">${lt==="want"?"İzle":s.puan?esc(s.puan):"–"}</span></button>`}).join(""):`<div class="empty"><b>Henüz boş</b>${lt==="seen"?"Kaydır ekranında sağa kaydırdığın filmler burada puanlarıyla görünecek.":"Kurdele düğmesine bastığın filmler burada toplanır."}</div>`;}
 $("list").onclick=e=>{const b=e.target.closest(".li");if(!b)return;const f=F.find(x=>x.id===b.dataset.id);openSheet(f,S[f.id]);};
 $("lt").onclick=e=>{const b=e.target.closest("button");if(!b)return;lt=b.dataset.s;$("lt").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderList();};
 function view(v){$("vDeck").hidden=v!=="deck";$("vList").hidden=v!=="list";$("tDeck").setAttribute("aria-pressed",String(v==="deck"));$("tList").setAttribute("aria-pressed",String(v==="list"));if(v==="list")renderList();else renderDeck();}
@@ -267,7 +268,7 @@ $("kol").onchange=e=>{kol=e.target.value;build();renderDeck();};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("prof").hidden&&$("sheet").hidden){$("prof").hidden=true;profQ=null;return;}if(!$("sheet").hidden||!$("prof").hidden||$("vDeck").hidden||e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight")$("bYes").click();if(e.key==="ArrowLeft")$("bNo").click();if(e.key==="ArrowUp")$("bLater").click();});
 const sync=$("sync");const showSync=()=>{const n=qGet().length;sync.innerHTML=API?`Google Sheets: ${n?n+" kayıt sırada":"güncel"} · <a href="https://docs.google.com/spreadsheets/d/${SHEET}/edit" target="_blank" rel="noopener">Tabloyu aç</a>`:"Tablo bağlantısı henüz kurulmadı, kayıtlar bu telefonda tutuluyor.";};showSync();
 window.addEventListener("online",flush);
-fetch("katalog.json",{cache:"no-cache"}).then(r=>r.json()).then(arr=>{F=arr.map((x,i)=>({id:String(x.id),o:String(x.o),t:String(x.t),y:+x.y,g:String(x.g),d:String(x.d),k:String(x.k),s:String(x.s),r:+x.r||0,v:+x.v||0,ilk:i<20,yn:Array.isArray(x.yn)?x.yn:[],oy:Array.isArray(x.oy)?x.oy:[]}));
+fetch("katalog.json",{cache:"no-cache"}).then(r=>r.json()).then(arr=>{F=arr.map((x,i)=>({id:String(x.id),o:String(x.o),t:String(x.t),y:+x.y,g:String(x.g),d:String(x.d),k:String(x.k),s:String(x.s),r:+x.r||0,v:+x.v||0,ilk:i<20,p:/^https:\/\/upload\.wikimedia\.org\//.test(x.p||"")?String(x.p):"",yn:Array.isArray(x.yn)?x.yn:[],oy:Array.isArray(x.oy)?x.oy:[]}));
  for(const f of F){try{const v=localStorage.getItem("fk-"+f.id);if(v&&!S[f.id])S[f.id]=JSON.parse(v);}catch(e){}}
  const ks=[...new Set(F.map(f=>f.k))].sort((a,b)=>a.localeCompare(b,"tr"));$("kol").innerHTML='<option value="">Bütün koleksiyonlar</option>'+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${F.filter(f=>f.k===k).length})</option>`).join("");
  build();renderDeck();}).catch(()=>{$("deck").innerHTML='<div class="empty"><b>Liste yüklenemedi</b>Sayfayı yenilemeyi dene.</div>';});
